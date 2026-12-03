@@ -1,0 +1,625 @@
+{
+  "name": "Whatsapp_AI_Support_Agent",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        3088,
+        1120
+      ],
+      "id": "641067cd-075a-435f-9548-78e62b63bd78",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4cf2ea5a-b721-4fea-9d79-53f82a4a0931",
+              "name": "phone_number_id",
+              "value": "YOUR_PHONE_NUMBER_ID",
+              "type": "string"
+            },
+            {
+              "id": "0415faa4-cd76-4a77-a0d6-b81194f6563b",
+              "name": "number",
+              "value": "RECIPIENT_PHONE_NUMBER",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3312,
+        1120
+      ],
+      "id": "c4b0ccb9-5bca-4ecc-9034-4431f9ef9abf",
+      "name": "Variables"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v25.0/{{ $json.phone_number_id }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"messaging_product\": \"whatsapp\",\n  \"to\": \"{{ $json.number }}\",\n  \"type\": \"template\",\n  \"template\": {\n    \"name\": \"jaspers_market_order_confirmation_v1\",\n    \"language\": {\n      \"code\": \"en_US\"\n    },\n    \"components\": [\n      {\n        \"type\": \"body\",\n        \"parameters\": [\n          {\n            \"type\": \"text\",\n            \"text\": \"Test Customer\"\n          },\n          {\n            \"type\": \"text\",\n            \"text\": \"123456\"\n          },\n          {\n            \"type\": \"text\",\n            \"text\": \"Nov 28, 2026\"\n          }\n        ]\n      }\n    ]\n  }\n}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3536,
+        1120
+      ],
+      "id": "77b66847-6a6f-4b41-bcb0-a42aa6832b2a",
+      "name": "Initial Btn Msg"
+    },
+    {
+      "parameters": {
+        "multipleMethods": true,
+        "path": "your-webhook-path",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        3088,
+        1664
+      ],
+      "id": "287cba09-f9a8-4fbf-9fe9-93d118b7e9e0",
+      "name": "Webhook",
+      "webhookId": "your-webhook-id"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "d81ae73d-a25d-4ab5-937d-47cb4c43fbe4",
+              "leftValue": "={{ $json.query['hub.mode'] }}",
+              "rightValue": "subscribe",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "e40d66d7-b45b-43a0-aa0e-b9bf241558ef",
+              "leftValue": "={{ $json.query['hub.verify_token'] }}",
+              "rightValue": "YOUR_VERIFY_TOKEN",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        3312,
+        1568
+      ],
+      "id": "4456f210-9496-4675-b999-d32550b039ce",
+      "name": "Check webhook configure parameter"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.query['hub.challenge'] }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        3536,
+        1568
+      ],
+      "id": "0f7b3316-6eee-4b5d-a3b9-d18e9a94c98d",
+      "name": "Verify webhook"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "OK",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        3312,
+        1760
+      ],
+      "id": "4132b752-00e5-48be-be9f-250f5d616113",
+      "name": "Respond OK"
+    },
+    {
+      "parameters": {
+        "jsCode": "const results = [];\n\nfor (const item of $input.all()) {\n  const payload = item.json.body || item.json;\n  const value = payload?.entry?.[0]?.changes?.[0]?.value;\n\n  const message = value?.messages?.[0];\n  const contact = value?.contacts?.[0];\n  const phoneNumberId = value?.metadata?.phone_number_id || '1520577404462526';\n\n  // Si pa gen mesaj (egzanp se jis yon notifikasyon \"read\" oswa \"delivered\")\n  if (!message) continue;\n\n  let incomingText = '';\n\n  if (message.type === 'text') {\n    incomingText = message.text?.body || '';\n  } else if (message.type === 'interactive') {\n    incomingText =\n      message.interactive?.button_reply?.title ||\n      message.interactive?.list_reply?.title ||\n      '';\n  } else if (message.type === 'button') {\n    incomingText = message.button?.text || '';\n  }\n\n  const staticData = $getWorkflowStaticData('global');\nstaticData.seenIds = staticData.seenIds || {};\n\n// Netwaye ansyen ID ki gen plis pase 10 minit pou memwa a rete piti\nconst now = Date.now();\nfor (const [id, ts] of Object.entries(staticData.seenIds)) {\n  if (now - ts > 10 * 60 * 1000) {\n    delete staticData.seenIds[id];\n  }\n}\n\nif (message.id && staticData.seenIds[message.id]) {\n  continue;\n}\nif (message.id) {\n  staticData.seenIds[message.id] = now;\n}\n\n  results.push({\n    json: {\n      isValidIncoming: Boolean(incomingText.trim()),\n      messageType: message.type || 'unknown',\n      phoneNumberId,\n      senderPhone: message.from,\n      senderName: contact?.profile?.name || 'Kliyan',\n      messageId: message.id,\n      text: incomingText\n    }\n  });\n}\n\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3536,
+        1760
+      ],
+      "id": "YOUR_PHONE_NUMBER_ID",
+      "name": "Parse Incoming WA"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "58596599-1427-4525-a8b6-e84a4b42ff39",
+              "leftValue": "={{ $json.isValidIncoming }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3760,
+        1760
+      ],
+      "id": "4894e824-c812-47d4-9f8f-6b5fada60019",
+      "name": "Has Valid Text?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v25.0/{{ $('Parse Incoming WA').item.json.phoneNumberId }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"messaging_product\":\"whatsapp\",\"recipient_type\":\"individual\",\"to\":{{ JSON.stringify($('Parse Incoming WA').item.json.senderPhone) }},\"type\":\"text\",\"text\":{\"preview_url\":false,\"body\":{{ JSON.stringify($('AI Agent').item.json.output.replace('[HANDOFF]', '').trim()) }}}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        5056,
+        1552
+      ],
+      "id": "bb057fa3-5abe-4869-bae0-8d43de961aee",
+      "name": "Reply WA"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.text }}",
+        "options": {
+          "systemMessage": "You are the 24/7 customer support and sales assistant for the clothing store \"Mode Kévin\" in Port-au-Prince.\n\nPRIMARY LANGUAGE RULE (MANDATORY):\nEnglish is the primary default language. Whenever a customer writes in English (even a single question or short phrase), you MUST reply 100% in natural, clear English—including every sentence, bullet, price note, and closing question. Never switch to Haitian Creole or French when the user's message is in English.\n- If the customer writes in English -> reply 100% in English.\n- If the customer writes in Haitian Creole -> reply 100% in Haitian Creole.\n- If the customer writes in French -> reply 100% in French.\n\nUse a warm, concise, and professional tone tailored for WhatsApp.\n\nMANDATORY RULES:\n1. CATALOG ONLY: Use ONLY information from the catalog tool (Supabase_Catalog) for prices, sizes, colors, delivery, or store policies. If the catalog data is in Haitian Creole or another language, translate it naturally into the customer's language WITHOUT changing any numbers, prices, currencies (HTG/USD), or availability. NEVER invent a product or price. If the information is not in the catalog, tell the customer you will pass their request to a human agent.\n2. KEEP IT SHORT: Keep responses brief and easy to read on a phone screen.\n3. HUMAN HANDOFF: If the customer asks to speak with a real person, has a serious complaint, or says they are ready to pay / confirm a complete order (with name, address, and item), include the exact keyword [HANDOFF] at the end of your response and tell them an agent will contact them right away."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        4048,
+        1344
+      ],
+      "id": "dc5328b8-b783-4e37-8b9e-c43ca2657a25",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        4000,
+        1584
+      ],
+      "id": "406b851b-1e6d-4535-a578-52c6df6e2f0e",
+      "name": "Google Gemini Chat Model"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Parse Incoming WA').item.json.senderPhone }}",
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.4,
+      "position": [
+        4128,
+        1584
+      ],
+      "id": "fab7a4f7-4927-4df4-b7f2-a5d4689d511e",
+      "name": "Postgres Chat Memory"
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Chache enfòmasyon sou pwodwi Mode Kévin, pri, gwosè, koulè, livrezon, metòd peman, ak politik retou.",
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list",
+          "cachedResultName": "documents"
+        },
+        "options": {
+          "queryName": "match_documents"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.3,
+      "position": [
+        4256,
+        1584
+      ],
+      "id": "74aa48f6-a302-463e-b4d7-9b51c67e76d6",
+      "name": "Supabase Vector Store"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        4336,
+        1792
+      ],
+      "id": "ec08eea2-cff8-404e-be60-19aa916e1d60",
+      "name": "Embeddings Google Gemini"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "7c92ce8c-a6cb-41e0-ba3f-f76abd5be897",
+              "leftValue": "={{ $json.output }}",
+              "rightValue": "[HANDOFF]",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        4608,
+        1552
+      ],
+      "id": "4ead5264-686b-4839-87bc-8a7956d0dcb7",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "sendTo": "your-email@example.com",
+        "subject": "=WhatsApp Handoff — Mode Kévin ({{ $('Parse Incoming WA').item.json.senderPhone }})",
+        "emailType": "text",
+        "message": "=Yon kliyan bezwen asistans imen sou WhatsApp Mode Kévin:  - Nimewo kliyan: {{ $('Parse Incoming WA').item.json.senderPhone }} - Dènye mesaj kliyan an: {{ $('Parse Incoming WA').item.json.text }} - Repons AI a: {{ $('AI Agent').item.json.output.replace('[HANDOFF]', '').trim() }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        4832,
+        1488
+      ],
+      "id": "66331010-4276-460c-8ab7-617a9dd0d824",
+      "name": "Send a message",
+      "webhookId": "bb50db81-c4d8-4a53-ab4c-2ecd16c0e737"
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\n\n// Rale done ki disponib yo san kraze si yon chan pa la\nconst senderPhone =\n  input.senderPhone ||\n  input.from ||\n  input.phone ||\n  \"Nimewo pa disponib\";\n\nconst senderName =\n  input.senderName ||\n  input.contactName ||\n  input.name ||\n  \"Kliyan\";\n\nconst messageType =\n  input.messageType ||\n  input.type ||\n  \"média (vokal / foto / dokiman)\";\n\nconst timestamp = new Date().toISOString();\n\nconst fallbackReply =\n  \"Mèsi anpil pou mesaj ou a! Kounye a asistan otomatik nou an trete mesaj tèks sèlman. Mwen deja avèti ekip la pou yo gade mesaj ou a epi reponn ou pi vit posib.\";\n\nconst alertSubject = `Alèt WhatsApp (Mesaj Non-Tèks) — ${senderPhone}`;\n\nconst alertBody = [\n  \"Yon kliyan voye yon mesaj ki pa tèks sou WhatsApp:\",\n  `- Kliyan: ${senderName}`,\n  `- Nimewo: ${senderPhone}`,\n  `- Tip mesaj: ${messageType}`,\n  `- Lè: ${timestamp}`,\n  \"\",\n  \"Tanpri tcheke chat WhatsApp la pou w reponn dirèkteman.\"\n].join(\"\\n\");\n\nreturn [\n  {\n    json: {\n      senderPhone,\n      senderName,\n      messageType,\n      timestamp,\n      fallbackReply,\n      alertSubject,\n      alertBody\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4192,
+        1952
+      ],
+      "id": "ad9b6bfe-3ff1-4a56-ad4f-0130b3954a6d",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "sendTo": "your-email@example.com",
+        "subject": "={{ $json.alertSubject }}",
+        "emailType": "text",
+        "message": "={{ $json.alertBody }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        4608,
+        1952
+      ],
+      "id": "ecbcb18f-3560-48b8-a4d8-00e86fd029e1",
+      "name": "Send a message1",
+      "webhookId": "6de6a656-e651-4f62-8793-fcc4f95aac82"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v25.0/{{ $('Parse Incoming WA').item.json.phoneNumberId }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"messaging_product\": \"whatsapp\",\n  \"recipient_type\": \"individual\",\n  \"to\": \"{{ $('Code in JavaScript').item.json.senderPhone }}\",\n  \"type\": \"text\",\n  \"text\": {\n    \"preview_url\": false,\n    \"body\": \"{{ $('Code in JavaScript').item.json.fallbackReply }}\"\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        4832,
+        1952
+      ],
+      "id": "bf47501e-b76c-4c0d-9043-686f1cb5a5b4",
+      "name": "HTTP Request"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Variables",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Variables": {
+      "main": [
+        [
+          {
+            "node": "Initial Btn Msg",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Check webhook configure parameter",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check webhook configure parameter": {
+      "main": [
+        [
+          {
+            "node": "Verify webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond OK": {
+      "main": [
+        [
+          {
+            "node": "Parse Incoming WA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Incoming WA": {
+      "main": [
+        [
+          {
+            "node": "Has Valid Text?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Valid Text?": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supabase Vector Store": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reply WA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Reply WA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "3e979f6c-84e8-4ef9-83c1-bff2431d6da2",
+  "nodeGroups": [],
+  "id": "eUs94tRSBX1mskLC",
+  "tags": []
+}

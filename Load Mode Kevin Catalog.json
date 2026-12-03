@@ -1,0 +1,120 @@
+{
+  "name": "Load Mode Kevin Catalog",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "cabde2d9-7dde-4062-b04d-c27e530fd0ba",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list",
+          "cachedResultName": "documents"
+        },
+        "options": {
+          "queryName": "match_documents"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.3,
+      "position": [
+        224,
+        0
+      ],
+      "id": "6f715b2f-99b0-4807-9262-b0d19224d8f3",
+      "name": "Supabase Vector Store",
+      "credentials": {
+        "supabaseApi": {
+          "id": "FH1jnRC3itB73n2C",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonMode": "expressionData",
+        "jsonData": "KATALÒG AK POLITIK BOUTIK MODE KÉVIN (Pòtoprens, Ayiti)\n\nPWODWI AK PRI:\n1. Chemiz Lin Gason (Koulè: Blan, Ble Marin, Bèj) - Gwosè: S, M, L, XL - Pri: 3,900 HTG (oswa $27 USD).\n2. Wòb Sware Elegant Fanm (Koulè: Nwa, Wouj, Vè Emeròd) - Gwosè: S, M, L - Pri: 5,400 HTG (oswa $40 USD).\n3. Pantalon Chino Slim (Koulè: Kaki, Nwa, Gri) - Gwosè: 30, 32, 34, 36 - Pri: 4,000 HTG (oswa $31 USD).\n4. Tenis Kaswal Unisex (Koulè: Blan, Nwa) - Gwosè: 38 rive 44 - Pri: 6,500 HTG (oswa $50 USD).\n\nNOUVO ATIK — MODE KÉVIN:\n\n1. Pantalon Chino Slim:\n- Pri: 4,200 HTG (oswa $32 USD)\n- Koulè disponib: Kaki, Nwa, Gri Fwonse\n- Gwosè disponib: 30, 32, 34, 36\n- Deskripsyon: Twal koton elastik konfòtab pou travay oswa sòti.\n\n2. Tenis Casual Mode Kévin:\n- Pri: 4,800 HTG (oswa $37 USD)\n- Koulè disponib: Blan, Nwa\n- Gwosè disponib: 40, 41, 42, 43, 44\n- Deskripsyon: Soulye lejè pou mete chak jou.\n\n3. Livrezon nan Pòtoprens:\n- Livrezon fèt pa livrè nan 24è a 48è apre konfimasyon kòmand lan.\n\nLIVREZON AK PEMAN:\n- Livrezon Pòtoprens, Pétion-Ville, Delmas, Tabarre: 350 HTG (livrezon menm jou a si kòmand lan fèt anvan 2:00 PM).\n- Livrezon Pwovens (Kap-Ayisyen, Okay, Jakmèl): 750 HTG via transpò patnè (24 a 48 èdtan).\n- Metòd peman: MonCash, Natcash, Kat Kredi/Debi anliy, oswa Cash lè w resevwa kòmand lan (Pòtoprens sèlman).\n\nLÈ OUVÈTI AK POLITIK RETOU:\n- Lendi rive Samdi: 9:00 AM - 6:30 PM. Fèmen Dimanch.\n- Echanj gwosè akseptab nan 48 èdtan apre livrezon si etikèt la toujou sou rad la. Pa gen ranbousman lajan kach.",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        464,
+        240
+      ],
+      "id": "c1181e3f-0d4a-41f9-ae28-ecc0b4326bd4",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        240,
+        240
+      ],
+      "id": "187e74fc-3e29-43d7-8573-bbe16fc0bb8f",
+      "name": "Embeddings Google Gemini"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "f5430a02-4085-417a-a370-45abeb54038a",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3ce12e055e978d5fdfec24617bdaa3bec8eaa40a96db11e7131b5c074eb9805f"
+  },
+  "nodeGroups": [],
+  "id": "jgGUDvXSlvTpStiS",
+  "tags": []
+}
